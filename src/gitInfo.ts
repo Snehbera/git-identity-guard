@@ -49,35 +49,57 @@ export function parseRemote(url: string): RemoteInfo | undefined {
 }
 
 export async function getGitInfo(cwd: string): Promise<GitInfo | undefined> {
-  const inRepo = await git(['rev-parse', '--is-inside-work-tree'], cwd);
-  if (inRepo !== 'true') return undefined;
-
-  const [
-    localName,
-    localEmail,
-    globalName,
-    globalEmail,
-    effectiveName,
-    effectiveEmail,
-    localUrl,
-    globalUrl,
-    pushUrl,
-    fetchUrl
-  ] = await Promise.all([
-    git(['config', '--local', '--get', 'user.name'], cwd),
-    git(['config', '--local', '--get', 'user.email'], cwd),
-    git(['config', '--global', '--get', 'user.name'], cwd),
-    git(['config', '--global', '--get', 'user.email'], cwd),
-    git(['config', '--get', 'user.name'], cwd),
-    git(['config', '--get', 'user.email'], cwd),
-    git(['config', '--local', '--get', 'remote.origin.url'], cwd),
-    git(['config', '--global', '--get', 'remote.origin.url'], cwd),
+  const [configRes, branchRes, pushUrl, fetchUrl] = await Promise.all([
+    exec('git', ['config', '--list', '--show-scope'], cwd),
+    git(['branch', '--show-current'], cwd),
     git(['remote', 'get-url', '--push', 'origin'], cwd),
     git(['remote', 'get-url', 'origin'], cwd)
   ]);
 
-  let branch = await git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
-  if (!branch) branch = await git(['symbolic-ref', '--short', 'HEAD'], cwd); // no commits yet
+  // Outside a git work tree, `git config --local` / repo check fails or has no local scope;
+  // verify cleanly only if needed, or check rev-parse if configRes had errors.
+  if (configRes.err && !configRes.out) return undefined;
+
+  let localName = '';
+  let localEmail = '';
+  let globalName = '';
+  let globalEmail = '';
+  let effectiveName = '';
+  let effectiveEmail = '';
+  let localUrl = '';
+  let globalUrl = '';
+
+  for (const line of configRes.out.split(/\r?\n/)) {
+    const tab = line.indexOf('\t');
+    if (tab === -1) continue;
+    const scope = line.slice(0, tab);
+    const rest = line.slice(tab + 1);
+    const eq = rest.indexOf('=');
+    if (eq === -1) continue;
+    const key = rest.slice(0, eq).toLowerCase();
+    const val = rest.slice(eq + 1);
+
+    if (key === 'user.name') {
+      effectiveName = val;
+      if (scope === 'local') localName = val;
+      else if (scope === 'global') globalName = val;
+    } else if (key === 'user.email') {
+      effectiveEmail = val;
+      if (scope === 'local') localEmail = val;
+      else if (scope === 'global') globalEmail = val;
+    } else if (key === 'remote.origin.url') {
+      if (scope === 'local') localUrl = val;
+      else if (scope === 'global') globalUrl = val;
+    }
+  }
+
+  let branch = branchRes;
+  if (!branch) {
+    // Detached HEAD or non-git directory check
+    const inRepo = await git(['rev-parse', '--is-inside-work-tree'], cwd);
+    if (inRepo !== 'true') return undefined;
+    branch = await git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
+  }
 
   const remoteUrl = pushUrl || fetchUrl || localUrl || globalUrl;
   return {
