@@ -32,7 +32,7 @@ Always know **which Git identity, remote protocol, and SSH/GitHub account** you 
 
 | Command | Shortcut | Description |
 |---|---|---|
-| **Git Identity Guard: Refresh** (`gitIdentityGuard.refresh`) | `Alt+V` | Force-refresh Git and SSH identity info (bypasses the 60s SSH cache) |
+| **Git Identity Guard: Refresh** (`gitIdentityGuard.refresh`) | `Alt+V` | Force-refresh Git and SSH identity info (bypasses the SSH cache) |
 | **Git Identity Guard: Open Settings** (`gitIdentityGuard.openSettings`) | — | Open the extension's Settings page directly |
 
 You can also click the status bar item to refresh, or click **Settings** in its hover tooltip.
@@ -66,5 +66,40 @@ Open **Settings** → **Extensions** → **Git Identity Guard** (or run **Git Id
 
 ## Requirements
 
+- **Node.js** (18+) & **npm** (for building locally)
+- **VS Code** `1.80.0` or newer
 - `git` available in `PATH`
 - `ssh` available in `PATH` (for SSH key and GitHub account detection)
+
+---
+
+## Local Setup & Installation in VS Code
+
+### 1. Clone and Build Locally
+
+```bash
+git clone <your-repo-url> git-identity-guard
+cd git-identity-guard
+npm install
+npm run compile
+```
+
+### 2. Run in Development Mode (Quick Test)
+
+1. Open the `git-identity-guard` folder in VS Code.
+2. Press `F5` (or run **Run → Start Debugging**).
+3. A new **Extension Development Host** window will open with **Git Identity Guard** active in the status bar.
+
+### 3. Package & Install Permanently in VS Code (`.vsix`)
+
+1. Package the extension into a `.vsix` file using `vsce`:
+   ```bash
+   npx @vscode/vsce package
+   ```
+   This generates `git-identity-guard-0.1.0.vsix` in the project root.
+2. Install it into VS Code via CLI:
+   ```bash
+   code --install-extension git-identity-guard-0.1.0.vsix
+   ```
+   *Or in VS Code UI:* Open the **Extensions** sidebar (`Ctrl+Shift+X`) → click **`...`** (Views and More Actions) → **Install from VSIX...** → select `git-identity-guard-0.1.0.vsix`.
+3. Reload VS Code (**Developer: Reload Window**) if prompted.
