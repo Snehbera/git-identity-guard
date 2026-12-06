@@ -3,44 +3,159 @@ import { GitInfo } from './gitInfo';
 import { SshInfo } from './sshInfo';
 
 export const REFRESH_COMMAND = 'gitIdentityGuard.refresh';
+export const OPEN_SETTINGS_COMMAND = 'gitIdentityGuard.openSettings';
+
+type ThemePreset = 'smart' | 'default' | 'emerald' | 'cyan' | 'amber' | 'warning' | 'error' | 'custom';
+type BackgroundStyle = 'none' | 'warning' | 'error';
+
+const WARNING_BG = new vscode.ThemeColor('statusBarItem.warningBackground');
+const ERROR_BG = new vscode.ThemeColor('statusBarItem.errorBackground');
 
 export class StatusBarView implements vscode.Disposable {
   private item: vscode.StatusBarItem;
+  private alignment: vscode.StatusBarAlignment;
+  private lastGit?: GitInfo;
+  private lastSsh?: SshInfo;
 
   constructor() {
-    this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 0);
-    this.item.command = REFRESH_COMMAND;
+    this.alignment = this.configuredAlignment();
+    this.item = this.createItem(this.alignment);
+  }
+
+  private configuredAlignment(): vscode.StatusBarAlignment {
+    const pos = vscode.workspace.getConfiguration('gitIdentityGuard').get<string>('alignment', 'left');
+    return pos === 'right' ? vscode.StatusBarAlignment.Right : vscode.StatusBarAlignment.Left;
+  }
+
+  private createItem(alignment: vscode.StatusBarAlignment): vscode.StatusBarItem {
+    const item = vscode.window.createStatusBarItem(alignment, 0);
+    item.command = REFRESH_COMMAND;
+    item.name = 'Git Identity Guard';
+    return item;
+  }
+
+  private ensureAlignment() {
+    const desired = this.configuredAlignment();
+    if (desired !== this.alignment) {
+      this.item.dispose();
+      this.alignment = desired;
+      this.item = this.createItem(desired);
+    }
   }
 
   loading() {
+    this.ensureAlignment();
     this.item.text = '$(sync~spin) Git Identity';
     this.item.show();
   }
 
   hide() {
+    this.lastGit = undefined;
+    this.lastSsh = undefined;
     this.item.hide();
   }
 
+  refreshAppearance() {
+    if (this.lastGit) {
+      this.update(this.lastGit, this.lastSsh);
+    }
+  }
+
   update(git: GitInfo, ssh?: SshInfo) {
-    const parts = [
-      `$(repo) ${git.remote?.slug ?? 'no-remote'}`,
-      `$(git-branch) ${git.branch || '?'}`,
-      `$(account) ${git.name || '?'} <${git.email || '?'}>`
-    ];
+    this.lastGit = git;
+    this.lastSsh = ssh;
+    this.ensureAlignment();
+
+    const cfg = vscode.workspace.getConfiguration('gitIdentityGuard');
+    const parts: string[] = [];
+
+    if (cfg.get<boolean>('showRepo', true)) {
+      parts.push(`$(repo) ${git.remote?.slug ?? 'no-remote'}`);
+    }
+    if (cfg.get<boolean>('showBranch', true)) {
+      parts.push(`$(git-branch) ${git.branch || '?'}`);
+    }
+    if (cfg.get<boolean>('showIdentity', true)) {
+      parts.push(`$(account) ${git.name || '?'} <${git.email || '?'}>`);
+    }
+
     if (git.remote?.protocol === 'ssh') {
       parts.push(`$(mark-github) ${ssh?.githubUser ? '@' + ssh.githubUser : 'unauthenticated'}`);
-      if (ssh?.keyName) parts.push(`$(key) ${ssh.keyName}`);
+      if (cfg.get<boolean>('showKey', true) && ssh?.keyName) {
+        parts.push(`$(key) ${ssh.keyName}`);
+      }
     } else if (git.remote) {
       parts.push('$(globe) https');
     }
-    this.item.text = parts.join('  ');
+
+    this.item.text = parts.length ? parts.join('  ') : '$(shield) Git Identity';
+    this.applyTheme(git, ssh);
     this.item.tooltip = this.tooltip(git, ssh);
     this.item.show();
+  }
+
+  private applyTheme(git: GitInfo, ssh?: SshInfo) {
+    const cfg = vscode.workspace.getConfiguration('gitIdentityGuard');
+    const theme = cfg.get<ThemePreset>('theme', 'smart');
+
+    let color: string | undefined;
+    let backgroundColor: vscode.ThemeColor | undefined;
+
+    switch (theme) {
+      case 'smart': {
+        if (!git.name || !git.email) {
+          backgroundColor = ERROR_BG;
+        } else if (
+          git.remote?.protocol === 'https' ||
+          (git.remote?.protocol === 'ssh' && ssh && !ssh.githubUser)
+        ) {
+          backgroundColor = WARNING_BG;
+        } else if (git.remote?.protocol === 'ssh' && ssh?.githubUser) {
+          color = '#34D399';
+        }
+        break;
+      }
+      case 'emerald':
+        color = '#34D399';
+        break;
+      case 'cyan':
+        color = '#38BDF8';
+        break;
+      case 'amber':
+        color = '#FBBF24';
+        break;
+      case 'warning':
+        backgroundColor = WARNING_BG;
+        break;
+      case 'error':
+        backgroundColor = ERROR_BG;
+        break;
+      case 'custom': {
+        const bg = cfg.get<BackgroundStyle>('backgroundStyle', 'none');
+        if (bg === 'warning') {
+          backgroundColor = WARNING_BG;
+        } else if (bg === 'error') {
+          backgroundColor = ERROR_BG;
+        } else {
+          const customColor = cfg.get<string>('textColor', '#34D399').trim();
+          if (customColor) color = customColor;
+        }
+        break;
+      }
+      case 'default':
+      default:
+        break;
+    }
+
+    this.item.backgroundColor = backgroundColor;
+    // VS Code overrides `color` when `backgroundColor` is set to preserve contrast.
+    this.item.color = backgroundColor ? undefined : color;
   }
 
   private tooltip(git: GitInfo, ssh?: SshInfo): vscode.MarkdownString {
     const v = (s: string) => (s ? `\`${s}\`` : '_not set_');
     const md = new vscode.MarkdownString(undefined, true);
+    md.isTrusted = true;
     md.appendMarkdown('**Git Identity Guard**\n\n');
     md.appendMarkdown('| | Local | Global |\n|---|---|---|\n');
     md.appendMarkdown(`| user.name | ${v(git.localName)} | ${v(git.globalName)} |\n`);
@@ -64,7 +179,9 @@ export class StatusBarView implements vscode.Disposable {
         );
       }
     }
-    md.appendMarkdown('_Click or press `Alt+V` to refresh_');
+    md.appendMarkdown(
+      `_Click or press \`Alt+V\` to refresh_ · [$(gear) Settings](command:${OPEN_SETTINGS_COMMAND})`
+    );
     return md;
   }
 

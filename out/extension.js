@@ -75,7 +75,11 @@ function activate(context) {
         clearTimeout(timer);
         timer = setTimeout(() => refresh(), 300);
     };
-    context.subscriptions.push(view, vscode.commands.registerCommand(statusBar_1.REFRESH_COMMAND, () => refresh(true)), vscode.window.onDidChangeWindowState(s => s.focused && schedule()), vscode.window.onDidChangeActiveTerminal(schedule), vscode.window.onDidOpenTerminal(schedule), vscode.window.onDidChangeActiveTextEditor(schedule), vscode.workspace.onDidChangeWorkspaceFolders(schedule));
+    context.subscriptions.push(view, vscode.commands.registerCommand(statusBar_1.REFRESH_COMMAND, () => refresh(true)), vscode.commands.registerCommand(statusBar_1.OPEN_SETTINGS_COMMAND, () => vscode.commands.executeCommand('workbench.action.openSettings', '@ext:local.git-identity-guard')), vscode.workspace.onDidChangeConfiguration(e => {
+        if (e.affectsConfiguration('gitIdentityGuard')) {
+            view.refreshAppearance();
+        }
+    }), vscode.window.onDidChangeWindowState(s => s.focused && schedule()), vscode.window.onDidChangeActiveTerminal(schedule), vscode.window.onDidOpenTerminal(schedule), vscode.window.onDidChangeActiveTextEditor(schedule), vscode.workspace.onDidChangeWorkspaceFolders(schedule));
     for (const folder of vscode.workspace.workspaceFolders ?? []) {
         const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, '.git/{HEAD,config}'));
         watcher.onDidChange(schedule);

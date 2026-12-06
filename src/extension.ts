@@ -1,7 +1,7 @@
 import * as vscode from 'vscode';
 import { getGitInfo } from './gitInfo';
 import { getSshInfo } from './sshInfo';
-import { REFRESH_COMMAND, StatusBarView } from './statusBar';
+import { OPEN_SETTINGS_COMMAND, REFRESH_COMMAND, StatusBarView } from './statusBar';
 
 function workspaceDir(): string | undefined {
   const file = vscode.window.activeTextEditor?.document.uri;
@@ -44,6 +44,14 @@ export function activate(context: vscode.ExtensionContext) {
   context.subscriptions.push(
     view,
     vscode.commands.registerCommand(REFRESH_COMMAND, () => refresh(true)),
+    vscode.commands.registerCommand(OPEN_SETTINGS_COMMAND, () =>
+      vscode.commands.executeCommand('workbench.action.openSettings', '@ext:local.git-identity-guard')
+    ),
+    vscode.workspace.onDidChangeConfiguration(e => {
+      if (e.affectsConfiguration('gitIdentityGuard')) {
+        view.refreshAppearance();
+      }
+    }),
     vscode.window.onDidChangeWindowState(s => s.focused && schedule()),
     vscode.window.onDidChangeActiveTerminal(schedule),
     vscode.window.onDidOpenTerminal(schedule),

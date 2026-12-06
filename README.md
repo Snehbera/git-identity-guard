@@ -33,8 +33,26 @@ Always know **which Git identity, remote protocol, and SSH/GitHub account** you 
 | Command | Shortcut | Description |
 |---|---|---|
 | **Git Identity Guard: Refresh** (`gitIdentityGuard.refresh`) | `Alt+V` | Force-refresh Git and SSH identity info (bypasses the 60s SSH cache) |
+| **Git Identity Guard: Open Settings** (`gitIdentityGuard.openSettings`) | — | Open the extension's Settings page directly |
 
-You can also click the status bar item directly to trigger a refresh.
+You can also click the status bar item to refresh, or click **Settings** in its hover tooltip.
+
+---
+
+## Settings & Themes
+
+Open **Settings** → **Extensions** → **Git Identity Guard** (or run **Git Identity Guard: Open Settings**) to customize the UI:
+
+| Setting | Default | Description |
+|---|---|---|
+| `gitIdentityGuard.theme` | `smart` | Theme preset: `smart` (dynamic attention colors), `default`, `emerald`, `cyan`, `amber`, `warning`, `error`, or `custom` |
+| `gitIdentityGuard.backgroundStyle` | `none` | Background highlight (`none`, `warning`, `error`) when `theme` is `custom` |
+| `gitIdentityGuard.textColor` | `#34D399` | Custom hex text color when `theme` is `custom` and `backgroundStyle` is `none` |
+| `gitIdentityGuard.alignment` | `left` | Status bar alignment (`left` or `right`) |
+| `gitIdentityGuard.showRepo` | `true` | Show repository slug (`owner/repo`) |
+| `gitIdentityGuard.showBranch` | `true` | Show current branch |
+| `gitIdentityGuard.showIdentity` | `true` | Show `user.name <user.email>` |
+| `gitIdentityGuard.showKey` | `true` | Show SSH identity key filename |
 
 ---
 

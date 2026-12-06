@@ -12,7 +12,8 @@
   "main": "./out/extension.js",
   "contributes": {
     "commands": [
-      { "command": "gitIdentityGuard.refresh", "title": "Git Identity Guard: Refresh" }
+      { "command": "gitIdentityGuard.refresh", "title": "Git Identity Guard: Refresh" },
+      { "command": "gitIdentityGuard.openSettings", "title": "Git Identity Guard: Open Settings" }
     ],
     "keybindings": [
       {
@@ -20,7 +21,72 @@
         "key": "alt+v",
         "mac": "alt+v"
       }
-    ]
+    ],
+    "configuration": {
+      "title": "Git Identity Guard",
+      "properties": {
+        "gitIdentityGuard.theme": {
+          "type": "string",
+          "default": "smart",
+          "enum": ["smart", "default", "emerald", "cyan", "amber", "warning", "error", "custom"],
+          "enumDescriptions": [
+            "Dynamic attention colors: error on missing identity, warning on HTTPS/unauthenticated SSH, emerald when SSH is authenticated",
+            "Standard VS Code status bar colors",
+            "Emerald green text (#34D399)",
+            "Cyan text (#38BDF8)",
+            "Amber text (#FBBF24)",
+            "High-attention warning background",
+            "High-attention error background",
+            "Use custom backgroundStyle and textColor settings"
+          ],
+          "description": "Color theme preset for the Git Identity Guard status bar item."
+        },
+        "gitIdentityGuard.backgroundStyle": {
+          "type": "string",
+          "default": "none",
+          "enum": ["none", "warning", "error"],
+          "enumDescriptions": [
+            "Default status bar background (allows custom textColor)",
+            "Warning background (VS Code overrides text color for contrast)",
+            "Error background (VS Code overrides text color for contrast)"
+          ],
+          "description": "Background highlight style when gitIdentityGuard.theme is set to 'custom'."
+        },
+        "gitIdentityGuard.textColor": {
+          "type": "string",
+          "default": "#34D399",
+          "pattern": "^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+          "patternErrorMessage": "Enter a valid hex color such as #34D399.",
+          "description": "Custom hex text color (e.g. #34D399, #38BDF8, #FBBF24) when theme is 'custom' and backgroundStyle is 'none'."
+        },
+        "gitIdentityGuard.alignment": {
+          "type": "string",
+          "default": "left",
+          "enum": ["left", "right"],
+          "description": "Position of the Git Identity Guard item in the status bar."
+        },
+        "gitIdentityGuard.showRepo": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the repository slug (owner/repo) in the status bar."
+        },
+        "gitIdentityGuard.showBranch": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the current Git branch in the status bar."
+        },
+        "gitIdentityGuard.showIdentity": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the effective Git user.name and user.email in the status bar."
+        },
+        "gitIdentityGuard.showKey": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the SSH identity key filename in the status bar."
+        }
+      }
+    }
   },
   "scripts": {
     "compile": "tsc -p ./",
