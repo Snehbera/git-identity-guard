@@ -4,6 +4,8 @@
   "description": "Shows repo, branch, Git identity and SSH/GitHub account in the status bar.",
   "version": "0.1.0",
   "publisher": "local",
+  "icon": "media/icon.png",
+  "keywords": ["git", "ssh", "github", "identity", "status bar", "security"],
   "engines": { "vscode": "^1.80.0" },
   "categories": ["SCM Providers"],
   "activationEvents": ["onStartupFinished"],
@@ -11,6 +13,13 @@
   "contributes": {
     "commands": [
       { "command": "gitIdentityGuard.refresh", "title": "Git Identity Guard: Refresh" }
+    ],
+    "keybindings": [
+      {
+        "command": "gitIdentityGuard.refresh",
+        "key": "alt+v",
+        "mac": "alt+v"
+      }
     ]
   },
   "scripts": {

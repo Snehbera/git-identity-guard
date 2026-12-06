@@ -87,7 +87,7 @@ class StatusBarView {
                 md.appendMarkdown(`_To push via SSH, run:_ \`git remote set-url origin git@${git.remote.host}:${git.remote.slug}.git\`\n\n`);
             }
         }
-        md.appendMarkdown('_Click to refresh_');
+        md.appendMarkdown('_Click or press `Alt+V` to refresh_');
         return md;
     }
     dispose() {

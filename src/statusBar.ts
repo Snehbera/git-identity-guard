@@ -64,7 +64,7 @@ export class StatusBarView implements vscode.Disposable {
         );
       }
     }
-    md.appendMarkdown('_Click to refresh_');
+    md.appendMarkdown('_Click or press `Alt+V` to refresh_');
     return md;
   }
 
