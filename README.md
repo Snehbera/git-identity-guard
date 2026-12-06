@@ -53,6 +53,9 @@ Open **Settings** → **Extensions** → **Git Identity Guard** (or run **Git Id
 | `gitIdentityGuard.showBranch` | `true` | Show current branch |
 | `gitIdentityGuard.showIdentity` | `true` | Show `user.name <user.email>` |
 | `gitIdentityGuard.showKey` | `true` | Show SSH identity key filename |
+| `gitIdentityGuard.showActiveConfig` | `true` | Show the Active Git identity row in the hover tooltip |
+| `gitIdentityGuard.showLocalConfig` | `true` | Show the Local (`.git/config`) row in the hover tooltip |
+| `gitIdentityGuard.showGlobalConfig` | `true` | Show the Global (`~/.gitconfig`) row in the hover tooltip |
 | `gitIdentityGuard.refreshOnWindowFocus` | `true` | Refresh when the VS Code window regains focus |
 | `gitIdentityGuard.refreshOnTerminalChange` | `true` | Refresh when opening or switching terminals |
 | `gitIdentityGuard.refreshOnEditorChange` | `false` | Refresh when switching editor tabs (useful for multi-root workspaces) |

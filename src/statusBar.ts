@@ -157,34 +157,79 @@ export class StatusBarView implements vscode.Disposable {
   }
 
   private tooltip(git: GitInfo, ssh?: SshInfo): vscode.MarkdownString {
-    const v = (s: string) => (s ? `\`${s}\`` : '_not set_');
+    const esc = (s: string) => s.replace(/\|/g, '\\|');
+    const v = (s: string) => (s ? `\`${esc(s)}\`` : '_not set_');
+
     const md = new vscode.MarkdownString(undefined, true);
     md.isTrusted = true;
-    md.appendMarkdown('**Git Identity Guard**\n\n');
-    md.appendMarkdown('| | Local | Global |\n|---|---|---|\n');
-    md.appendMarkdown(`| user.name | ${v(git.localName)} | ${v(git.globalName)} |\n`);
-    md.appendMarkdown(`| user.email | ${v(git.localEmail)} | ${v(git.globalEmail)} |\n\n`);
-    md.appendMarkdown(`**Branch:** ${v(git.branch)}\n\n`);
-    md.appendMarkdown(`**Remote:** ${v(git.remoteUrl)}\n\n`);
+    md.supportHtml = true;
+
+    let badge = '<span style="color:#94A3B8;">$(repo) Local Only</span>';
+    if (!git.name || !git.email) {
+      badge = '<span style="color:#F87171;">$(error) Identity Incomplete</span>';
+    } else if (git.remote?.protocol === 'ssh') {
+      badge = ssh?.githubUser
+        ? '<span style="color:#34D399;">$(pass-filled) SSH Authenticated</span>'
+        : '<span style="color:#FBBF24;">$(warning) SSH Unauthenticated</span>';
+    } else if (git.remote?.protocol === 'https') {
+      badge = '<span style="color:#FBBF24;">$(globe) HTTPS Remote</span>';
+    }
+
+    md.appendMarkdown(`### $(shield) Git Identity Guard &nbsp; ${badge}\n\n`);
+
+    const cfg = vscode.workspace.getConfiguration('gitIdentityGuard');
+    const rows: string[] = [];
+    if (cfg.get<boolean>('showActiveConfig', true)) {
+      rows.push(`| **Active** | ${v(git.name)} | ${v(git.email)} |`);
+    }
+    if (cfg.get<boolean>('showLocalConfig', true)) {
+      rows.push(`| **Local** | ${v(git.localName)} | ${v(git.localEmail)} |`);
+    }
+    if (cfg.get<boolean>('showGlobalConfig', true)) {
+      rows.push(`| **Global** | ${v(git.globalName)} | ${v(git.globalEmail)} |`);
+    }
+
+    if (rows.length > 0) {
+      md.appendMarkdown('| Scope | user.name | user.email |\n|---|---|---|\n');
+      md.appendMarkdown(`${rows.join('\n')}\n\n`);
+    }
+
+    md.appendMarkdown('---\n\n');
+    if (git.remote?.slug) {
+      md.appendMarkdown(`$(repo) **Repo:** ${v(git.remote.slug)}\n\n`);
+    }
+    md.appendMarkdown(`$(git-branch) **Branch:** ${v(git.branch)}\n\n`);
+    md.appendMarkdown(`$(link) **Remote:** ${v(git.remoteUrl)}\n\n`);
+
     if (git.remote?.protocol === 'ssh') {
-      md.appendMarkdown(`**SSH host:** ${v(git.remote.host)}\n\n`);
-      md.appendMarkdown(`**Identity file:** ${v(ssh?.identityFile ?? '')}\n\n`);
+      md.appendMarkdown('---\n\n');
+      md.appendMarkdown(`$(server) **SSH Host:** ${v(git.remote.host)}\n\n`);
+      md.appendMarkdown(`$(key) **Identity File:** ${v(ssh?.identityFile ?? '')}\n\n`);
       md.appendMarkdown(
-        `**GitHub account:** ${ssh?.githubUser ? v(ssh.githubUser) : `_unauthenticated_ (${ssh?.error ?? 'unknown'})`}\n\n`
+        `$(mark-github) **Account:** ${
+          ssh?.githubUser
+            ? `<span style="color:#34D399;">${v('@' + ssh.githubUser)}</span>`
+            : `<span style="color:#FBBF24;">_unauthenticated_</span> (${esc(ssh?.error ?? 'unknown')})`
+        }\n\n`
       );
     } else if (git.remote?.protocol === 'https') {
-      md.appendMarkdown('**Protocol:** `https` (remote URL uses HTTPS, not SSH)\n\n');
+      md.appendMarkdown('---\n\n');
+      md.appendMarkdown('$(warning) **Protocol:** `https` — push/pull uses HTTPS, not SSH\n\n');
       if (ssh?.githubUser) {
         md.appendMarkdown(
-          `**SSH (${git.remote.host}):** ${v('@' + ssh.githubUser)}${ssh.keyName ? ` (${v(ssh.keyName)})` : ''}\n\n`
+          `$(mark-github) **SSH Ready (${esc(git.remote.host)}):** ${v('@' + ssh.githubUser)}${
+            ssh.keyName ? ` · $(key) ${v(ssh.keyName)}` : ''
+          }\n\n`
         );
         md.appendMarkdown(
-          `_To push via SSH, run:_ \`git remote set-url origin git@${git.remote.host}:${git.remote.slug}.git\`\n\n`
+          `_Switch to SSH:_ \`git remote set-url origin git@${git.remote.host}:${git.remote.slug}.git\`\n\n`
         );
       }
     }
+
+    md.appendMarkdown('---\n\n');
     md.appendMarkdown(
-      `_Click or press \`Alt+V\` to refresh_ · [$(gear) Settings](command:${OPEN_SETTINGS_COMMAND})`
+      `[$(sync) Refresh (Alt+V)](command:${REFRESH_COMMAND}) &nbsp;·&nbsp; [$(gear) Settings](command:${OPEN_SETTINGS_COMMAND})`
     );
     return md;
   }

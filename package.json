@@ -85,6 +85,21 @@
           "default": true,
           "description": "Show the SSH identity key filename in the status bar."
         },
+        "gitIdentityGuard.showActiveConfig": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the Active (effective) Git user.name and user.email row in the hover tooltip."
+        },
+        "gitIdentityGuard.showLocalConfig": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the Local (.git/config) Git user.name and user.email row in the hover tooltip."
+        },
+        "gitIdentityGuard.showGlobalConfig": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show the Global (~/.gitconfig) Git user.name and user.email row in the hover tooltip."
+        },
         "gitIdentityGuard.refreshOnWindowFocus": {
           "type": "boolean",
           "default": true,
