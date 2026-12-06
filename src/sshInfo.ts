@@ -15,8 +15,8 @@ const cache = new Map<string, { at: number; info: SshInfo }>();
 
 const expand = (p: string) => (p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
 
-async function resolveIdentityFile(host: string): Promise<string> {
-  const { out } = await exec('ssh', ['-G', host]);
+async function resolveIdentityFile(host: string, user: string): Promise<string> {
+  const { out } = await exec('ssh', ['-G', `${user}@${host}`]);
   const files = out
     .split(/\r?\n/)
     .filter(l => l.toLowerCase().startsWith('identityfile '))
@@ -29,7 +29,7 @@ export async function getSshInfo(host: string, user = 'git', force = false): Pro
   const hit = cache.get(key);
   if (!force && hit && Date.now() - hit.at < TTL_MS) return hit.info;
 
-  const identityFile = await resolveIdentityFile(host);
+  const identityFile = await resolveIdentityFile(host, user);
   const { out, err } = await exec(
     'ssh',
     ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', `${user}@${host}`],

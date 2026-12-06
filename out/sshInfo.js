@@ -41,8 +41,8 @@ const gitInfo_1 = require("./gitInfo");
 const TTL_MS = 60000;
 const cache = new Map();
 const expand = (p) => (p.startsWith('~') ? path.join(os.homedir(), p.slice(1)) : p);
-async function resolveIdentityFile(host) {
-    const { out } = await (0, gitInfo_1.exec)('ssh', ['-G', host]);
+async function resolveIdentityFile(host, user) {
+    const { out } = await (0, gitInfo_1.exec)('ssh', ['-G', `${user}@${host}`]);
     const files = out
         .split(/\r?\n/)
         .filter(l => l.toLowerCase().startsWith('identityfile '))
@@ -54,7 +54,7 @@ async function getSshInfo(host, user = 'git', force = false) {
     const hit = cache.get(key);
     if (!force && hit && Date.now() - hit.at < TTL_MS)
         return hit.info;
-    const identityFile = await resolveIdentityFile(host);
+    const identityFile = await resolveIdentityFile(host, user);
     const { out, err } = await (0, gitInfo_1.exec)('ssh', ['-T', '-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', `${user}@${host}`], undefined, 8000);
     // GitHub prints "Hi <username>! You've successfully authenticated..." to stderr (exit code 1).
     const text = `${err}\n${out}`;

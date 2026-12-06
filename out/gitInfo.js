@@ -12,7 +12,7 @@ function exec(cmd, args, cwd, timeout = 5000) {
 }
 const git = async (args, cwd) => (await exec('git', args, cwd)).out;
 function parseRemote(url) {
-    let m = url.match(/^https?:\/\/(?:[^@/]+@)?([^/]+)\/(.+?)(?:\.git)?\/?$/);
+    let m = url.match(/^https?:\/\/(?:[^@/]+@)?([^/:]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/);
     if (m)
         return { protocol: 'https', host: m[1], user: '', slug: m[2] };
     m = url.match(/^ssh:\/\/(?:([^@/]+)@)?([^:/]+)(?::\d+)?\/(.+?)(?:\.git)?\/?$/);
@@ -27,26 +27,30 @@ async function getGitInfo(cwd) {
     const inRepo = await git(['rev-parse', '--is-inside-work-tree'], cwd);
     if (inRepo !== 'true')
         return undefined;
-    const [localName, localEmail, globalName, globalEmail, localUrl, globalUrl] = await Promise.all([
+    const [localName, localEmail, globalName, globalEmail, effectiveName, effectiveEmail, localUrl, globalUrl, pushUrl, fetchUrl] = await Promise.all([
         git(['config', '--local', '--get', 'user.name'], cwd),
         git(['config', '--local', '--get', 'user.email'], cwd),
         git(['config', '--global', '--get', 'user.name'], cwd),
         git(['config', '--global', '--get', 'user.email'], cwd),
+        git(['config', '--get', 'user.name'], cwd),
+        git(['config', '--get', 'user.email'], cwd),
         git(['config', '--local', '--get', 'remote.origin.url'], cwd),
-        git(['config', '--global', '--get', 'remote.origin.url'], cwd)
+        git(['config', '--global', '--get', 'remote.origin.url'], cwd),
+        git(['remote', 'get-url', '--push', 'origin'], cwd),
+        git(['remote', 'get-url', 'origin'], cwd)
     ]);
     let branch = await git(['rev-parse', '--abbrev-ref', 'HEAD'], cwd);
     if (!branch)
         branch = await git(['symbolic-ref', '--short', 'HEAD'], cwd); // no commits yet
-    const remoteUrl = localUrl || globalUrl;
+    const remoteUrl = pushUrl || fetchUrl || localUrl || globalUrl;
     return {
         branch,
         localName,
         localEmail,
         globalName,
         globalEmail,
-        name: localName || globalName,
-        email: localEmail || globalEmail,
+        name: effectiveName || localName || globalName,
+        email: effectiveEmail || localEmail || globalEmail,
         remoteUrl,
         remote: remoteUrl ? parseRemote(remoteUrl) : undefined
     };

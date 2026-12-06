@@ -28,8 +28,9 @@ export function activate(context: vscode.ExtensionContext) {
 
     // Show local data right away, then enrich with SSH info.
     view.update(git);
-    if (git.remote?.protocol === 'ssh') {
-      const ssh = await getSshInfo(git.remote.host, git.remote.user, force);
+    if (git.remote) {
+      const user = git.remote.protocol === 'ssh' ? git.remote.user : 'git';
+      const ssh = await getSshInfo(git.remote.host, user, force);
       if (id !== seq) return;
       view.update(git, ssh);
     }

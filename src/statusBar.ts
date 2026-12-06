@@ -53,6 +53,16 @@ export class StatusBarView implements vscode.Disposable {
       md.appendMarkdown(
         `**GitHub account:** ${ssh?.githubUser ? v(ssh.githubUser) : `_unauthenticated_ (${ssh?.error ?? 'unknown'})`}\n\n`
       );
+    } else if (git.remote?.protocol === 'https') {
+      md.appendMarkdown('**Protocol:** `https` (remote URL uses HTTPS, not SSH)\n\n');
+      if (ssh?.githubUser) {
+        md.appendMarkdown(
+          `**SSH (${git.remote.host}):** ${v('@' + ssh.githubUser)}${ssh.keyName ? ` (${v(ssh.keyName)})` : ''}\n\n`
+        );
+        md.appendMarkdown(
+          `_To push via SSH, run:_ \`git remote set-url origin git@${git.remote.host}:${git.remote.slug}.git\`\n\n`
+        );
+      }
     }
     md.appendMarkdown('_Click to refresh_');
     return md;
