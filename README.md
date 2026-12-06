@@ -53,6 +53,11 @@ Open **Settings** → **Extensions** → **Git Identity Guard** (or run **Git Id
 | `gitIdentityGuard.showBranch` | `true` | Show current branch |
 | `gitIdentityGuard.showIdentity` | `true` | Show `user.name <user.email>` |
 | `gitIdentityGuard.showKey` | `true` | Show SSH identity key filename |
+| `gitIdentityGuard.refreshOnWindowFocus` | `true` | Refresh when the VS Code window regains focus |
+| `gitIdentityGuard.refreshOnTerminalChange` | `true` | Refresh when opening or switching terminals |
+| `gitIdentityGuard.refreshOnEditorChange` | `false` | Refresh when switching editor tabs (useful for multi-root workspaces) |
+| `gitIdentityGuard.refreshOnWorkspaceChange` | `true` | Refresh when workspace folders are added or removed |
+| `gitIdentityGuard.refreshOnGitFileChange` | `true` | Refresh when `.git/HEAD` or `.git/config` changes |
 
 ---
 

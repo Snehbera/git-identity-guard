@@ -16,29 +16,37 @@ export function activate(context: vscode.ExtensionContext) {
   let seq = 0;
   let timer: NodeJS.Timeout | undefined;
 
+  const isEnabled = (setting: string, fallback: boolean) =>
+    vscode.workspace.getConfiguration('gitIdentityGuard').get<boolean>(setting, fallback);
+
   async function refresh(force = false) {
     const id = ++seq;
     const cwd = workspaceDir();
     if (!cwd) return view.hide();
 
-    view.loading();
+    if (force || !view.hasData) view.loading();
     const git = await getGitInfo(cwd);
     if (id !== seq) return; // a newer refresh superseded this one
     if (!git) return view.hide();
 
-    // Show local data right away, then enrich with SSH info.
-    view.update(git);
     if (git.remote) {
+      if (!view.hasData) view.update(git);
       const user = git.remote.protocol === 'ssh' ? git.remote.user : 'git';
       const ssh = await getSshInfo(git.remote.host, user, force);
       if (id !== seq) return;
       view.update(git, ssh);
+    } else {
+      view.update(git);
     }
   }
 
   const schedule = () => {
     clearTimeout(timer);
     timer = setTimeout(() => refresh(), 300);
+  };
+
+  const scheduleIf = (setting: string, fallback: boolean) => {
+    if (isEnabled(setting, fallback)) schedule();
   };
 
   context.subscriptions.push(
@@ -52,20 +60,20 @@ export function activate(context: vscode.ExtensionContext) {
         view.refreshAppearance();
       }
     }),
-    vscode.window.onDidChangeWindowState(s => s.focused && schedule()),
-    vscode.window.onDidChangeActiveTerminal(schedule),
-    vscode.window.onDidOpenTerminal(schedule),
-    vscode.window.onDidChangeActiveTextEditor(schedule),
-    vscode.workspace.onDidChangeWorkspaceFolders(schedule)
+    vscode.window.onDidChangeWindowState(s => s.focused && scheduleIf('refreshOnWindowFocus', true)),
+    vscode.window.onDidChangeActiveTerminal(() => scheduleIf('refreshOnTerminalChange', true)),
+    vscode.window.onDidOpenTerminal(() => scheduleIf('refreshOnTerminalChange', true)),
+    vscode.window.onDidChangeActiveTextEditor(() => scheduleIf('refreshOnEditorChange', false)),
+    vscode.workspace.onDidChangeWorkspaceFolders(() => scheduleIf('refreshOnWorkspaceChange', true))
   );
 
   for (const folder of vscode.workspace.workspaceFolders ?? []) {
     const watcher = vscode.workspace.createFileSystemWatcher(
       new vscode.RelativePattern(folder, '.git/{HEAD,config}')
     );
-    watcher.onDidChange(schedule);
-    watcher.onDidCreate(schedule);
-    watcher.onDidDelete(schedule);
+    watcher.onDidChange(() => scheduleIf('refreshOnGitFileChange', true));
+    watcher.onDidCreate(() => scheduleIf('refreshOnGitFileChange', true));
+    watcher.onDidDelete(() => scheduleIf('refreshOnGitFileChange', true));
     context.subscriptions.push(watcher);
   }
 

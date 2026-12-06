@@ -43,6 +43,10 @@ export class StatusBarView implements vscode.Disposable {
     }
   }
 
+  get hasData(): boolean {
+    return Boolean(this.lastGit);
+  }
+
   loading() {
     this.ensureAlignment();
     this.item.text = '$(sync~spin) Git Identity';

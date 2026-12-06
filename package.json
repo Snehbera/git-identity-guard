@@ -84,6 +84,31 @@
           "type": "boolean",
           "default": true,
           "description": "Show the SSH identity key filename in the status bar."
+        },
+        "gitIdentityGuard.refreshOnWindowFocus": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh when the VS Code window regains focus."
+        },
+        "gitIdentityGuard.refreshOnTerminalChange": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh when opening or switching terminals."
+        },
+        "gitIdentityGuard.refreshOnEditorChange": {
+          "type": "boolean",
+          "default": false,
+          "description": "Automatically refresh when switching editor tabs (useful for multi-root workspaces)."
+        },
+        "gitIdentityGuard.refreshOnWorkspaceChange": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh when workspace folders are added or removed."
+        },
+        "gitIdentityGuard.refreshOnGitFileChange": {
+          "type": "boolean",
+          "default": true,
+          "description": "Automatically refresh when .git/HEAD or .git/config changes."
         }
       }
     }
